@@ -132,6 +132,7 @@ import net.openid.appauth.ResponseTypeValues
 private const val TAG = "AGModelManagerViewModel"
 private const val TEXT_INPUT_HISTORY_MAX_SIZE = 50
 private const val MODEL_ALLOWLIST_FILENAME = "model_allowlist.json"
+private const val FALLBACK_ALLOWLIST_VERSION = "1_0_23"
 private const val ALLOWLIST_BASE_URL =
   "https://raw.githubusercontent.com/google-ai-edge/gallery/refs/heads/main/model_allowlists"
 
@@ -2348,7 +2349,7 @@ constructor(
 
         if (modelAllowlist == null) {
           // Load from github.
-          var version = BuildConfig.VERSION_NAME.replace(".", "_")
+          val version = BuildConfig.VERSION_NAME.replace(".", "_")
           val url = getAllowlistUrl(version)
           Log.d(TAG, "Loading model allowlist from internet. Url: $url")
           val data = getJsonResponse<ModelAllowlist>(url = url)
@@ -2357,6 +2358,15 @@ constructor(
           if (modelAllowlist == null) {
             Log.w(TAG, "Failed to load model allowlist from internet. Trying to load it from disk")
             modelAllowlist = readModelAllowlistFromDisk()
+            if (modelAllowlist == null && version != FALLBACK_ALLOWLIST_VERSION) {
+              val fallbackUrl = getAllowlistUrl(FALLBACK_ALLOWLIST_VERSION)
+              Log.w(TAG, "No cached model allowlist. Trying $fallbackUrl")
+              val fallback = getJsonResponse<ModelAllowlist>(url = fallbackUrl)
+              if (fallback != null) {
+                modelAllowlist = fallback.jsonObj
+                saveModelAllowlistToDisk(modelAllowlistContent = fallback.textContent)
+              }
+            }
           } else {
             Log.d(TAG, "Done: loading model allowlist from internet")
             saveModelAllowlistToDisk(modelAllowlistContent = data?.textContent ?: "{}")
