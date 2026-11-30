@@ -24,4 +24,5 @@
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>
 -->
+    <exclude domain="sharedpref" path="openai_server.xml"/>
 </full-backup-content>

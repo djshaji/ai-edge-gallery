@@ -23,10 +23,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Row
@@ -43,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.data.ModelDownloadStatusType
@@ -58,6 +62,8 @@ internal fun OpenAiServerSettings(viewModel: ModelManagerViewModel) {
   var showModels by remember { mutableStateOf(false) }
   var selectedName by remember { mutableStateOf<String?>(null) }
   var lan by remember { mutableStateOf(false) }
+  var apiKey by remember { mutableStateOf(OpenAiServer.initialApiKey(context)) }
+  val validApiKey = OpenAiServer.isValidApiKey(apiKey)
   var permissionDenied by remember { mutableStateOf(false) }
   val selected = models.firstOrNull { it.name == selectedName } ?: models.firstOrNull()
   val permission = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -85,14 +91,30 @@ internal fun OpenAiServerSettings(viewModel: ModelManagerViewModel) {
       if (lan) {
         Text("Use a trusted network. HTTP sends prompts and the API key without encryption.")
       }
-      Button(onClick = {
+      OutlinedTextField(
+        value = apiKey,
+        onValueChange = { apiKey = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("API key") },
+        supportingText = {
+          Text(
+            if (validApiKey) "Saved when the server starts."
+            else "Enter an API key using letters, numbers, or symbols without spaces."
+          )
+        },
+        isError = !validApiKey,
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+      )
+      Button(enabled = validApiKey, onClick = {
         if (lan && Build.VERSION.SDK_INT >= 37 &&
           context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
         ) {
           requestPermission.launch(permission)
         } else {
           permissionDenied = false
-          OpenAiServer.start(context, selected, lan)
+          OpenAiServer.start(context, selected, lan, apiKey)
         }
       }) { Text("Start server") }
       if (permissionDenied && lan) Text("Allow local network access in Android app settings.")

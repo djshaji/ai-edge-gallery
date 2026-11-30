@@ -23,11 +23,9 @@
         <include .../>
         <exclude .../>
         -->
+        <exclude domain="sharedpref" path="openai_server.xml"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="openai_server.xml"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

@@ -71,6 +71,8 @@ import kotlinx.io.readByteArray
 
 internal object OpenAiServer {
   private const val PORT = 8080
+  private const val SETTINGS_NAME = "openai_server"
+  private const val API_KEY_PREF = "api_key"
   private const val MAX_BODY_BYTES = 256 * 1024L
   private val gson = GsonBuilder().serializeNulls().create()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -87,18 +89,29 @@ internal object OpenAiServer {
     val error: String? = null,
   )
 
-  fun start(context: Context, model: Model, lan: Boolean) {
+  fun initialApiKey(context: Context): String =
+    settings(context).getString(API_KEY_PREF, null) ?: "sk-gallery-${UUID.randomUUID()}"
+
+  fun isValidApiKey(key: String): Boolean =
+    key.isNotEmpty() && key.all { it in '!'..'~' }
+
+  private fun settings(context: Context) =
+    context.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE)
+
+  fun start(context: Context, model: Model, lan: Boolean, apiKey: String) {
     if (state.value.busy || session != null) return
+    require(isValidApiKey(apiKey))
     val appContext = context.applicationContext
     mutableState.value = State(busy = true)
     scope.launch {
       lifecycle.withLock {
         try {
           val host = if (lan) lanAddress(appContext) else "127.0.0.1"
-          val next = Session(appContext, model, host)
+          val next = Session(appContext, model, host, apiKey)
           session = next
           next.server.startSuspend(wait = false)
-          mutableState.value = State(url = "http://$host:$PORT/v1", key = next.key, model = model.name)
+          settings(appContext).edit().putString(API_KEY_PREF, apiKey).apply()
+          mutableState.value = State(url = "http://$host:$PORT/v1", key = apiKey, model = model.name)
         } catch (e: CancellationException) {
           throw e
         } catch (e: Exception) {
@@ -152,8 +165,12 @@ internal object OpenAiServer {
     ) { "The local network has no IPv4 address." }
   }
 
-  private class Session(context: Context, private val model: Model, host: String) {
-    val key = "sk-gallery-${UUID.randomUUID()}"
+  private class Session(
+    context: Context,
+    private val model: Model,
+    host: String,
+    private val key: String,
+  ) {
     val inference = Mutex()
     var engine: Engine? = null
     private val modelPath = model.getPath(context)
