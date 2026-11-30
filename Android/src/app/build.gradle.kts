@@ -130,6 +130,7 @@ dependencies {
   implementation(libs.mcp.kotlin.sdk)
   implementation(libs.ktor.client.android)
   implementation(libs.ktor.client.core)
+  implementation(libs.ktor.server.cio)
   implementation(libs.tasks.vision)
   implementation(libs.tasks.retrieval)
   implementation(libs.androidx.media3.exoplayer)
