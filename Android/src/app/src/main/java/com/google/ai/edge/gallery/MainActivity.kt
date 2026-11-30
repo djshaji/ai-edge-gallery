@@ -52,6 +52,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.google.ai.edge.gallery.common.PermissionsResultListener
 import com.google.ai.edge.gallery.common.VirtualDevicePermissionsHost
+import com.google.ai.edge.gallery.server.OpenAiServer
 import com.google.ai.edge.gallery.ui.common.MobileDataDownloadConfirmationHost
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.gallery.ui.theme.GalleryTheme
@@ -77,6 +78,11 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
 
   override fun unregisterPermissionsResultListener(listener: PermissionsResultListener) {
     permissionsResultListeners.remove(listener)
+  }
+
+  override fun onStop() {
+    OpenAiServer.stop()
+    super.onStop()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {

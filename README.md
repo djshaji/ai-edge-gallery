@@ -19,6 +19,31 @@ The latest version brings official support for the newly released EmbeddingGemma
 For users without Google Play access, install the apk from the [**latest release**](https://github.com/google-ai-edge/gallery/releases/latest/)
 
 
+## Serve an Android chat model over the network
+
+Download a LiteRT-LM model in **AI Chat**. In **Settings → OpenAI API server**,
+choose the model and start the server. Copy the base URL, API key, and model ID
+shown there into your OpenAI-compatible client.
+
+The server defaults to loopback. Enable local network access to connect from
+another device on the same Wi-Fi or Ethernet network. Use a trusted LAN because
+HTTP sends the API key and prompts without encryption. Keep Gallery in the
+foreground while serving.
+
+The API supports model discovery and text chat completions, including
+`stream: true` for server-sent events and an optional `max_completion_tokens`
+or `max_tokens` limit. Each request supplies its own message history. One chat
+request can run at a time. A busy model returns HTTP 429.
+
+```sh
+curl "$GALLERY_BASE_URL/models" -H "Authorization: Bearer $GALLERY_API_KEY"
+
+curl "$GALLERY_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $GALLERY_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"MODEL_ID_FROM_SETTINGS","messages":[{"role":"user","content":"Hello"}]}'
+```
+
 ## App Preview
 
 <img width="480" alt="01" src="https://github.com/user-attachments/assets/a270ffe9-c557-4f7d-8af1-209868a5cc95" />
